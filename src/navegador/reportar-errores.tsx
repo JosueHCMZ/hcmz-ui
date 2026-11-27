@@ -22,6 +22,18 @@ const rutaGenerica = (p: string) =>
     .join("/")
     .slice(0, 200) || "/";
 
+const tramo = (a: number, b: number) => (a > 0 && b >= a ? b - a : undefined);
+/** Etapas de la carga de la página (Navigation Timing). Con redirecciones a otro dominio el navegador no da sus tiempos, pero sí empuja fetchStart. */
+const desglose = (n: PerformanceNavigationTiming) => ({
+  antes: n.fetchStart > 0 ? n.fetchStart : undefined,
+  dns: tramo(n.domainLookupStart, n.domainLookupEnd),
+  conexion: tramo(n.connectStart, n.connectEnd),
+  tls: tramo(n.secureConnectionStart, n.connectEnd),
+  espera: tramo(n.requestStart, n.responseStart),
+  bajada: tramo(n.responseStart, n.responseEnd),
+  proto: n.nextHopProtocol || undefined,
+});
+
 let vitalesIniciadas = false;
 
 function medirVitales() {
@@ -84,6 +96,9 @@ function medirVitales() {
         ancho: innerWidth,
         red,
         nav: n?.type,
+        // desglose de la carga (ms): dónde se va el tiempo. «antes» = redirecciones (p. ej. Access) y caché antes de pedir la página
+        ...(n ? desglose(n) : {}),
+        via: n?.serverTiming?.some((s) => s.name === "hcmz") ? "local" : "internet",
       }),
     );
   };

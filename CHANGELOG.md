@@ -1,5 +1,9 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.2.1 — 27-nov-2026
+
+- Medición de rendimiento: cada carga manda también su desglose (`antes` = redirecciones/caché, `dns`, `conexion`, `tls`, `espera`, `bajada`, `proto`) y `via` («local» si Traefik marcó `Server-Timing: hcmz`, si no «internet»). Los módulos deben tener `lib/registro-errores.ts` de la plantilla del 27-nov para reenviarlos; con la versión vieja se ignoran (nada se rompe).
+
 ## 0.2.0 — 8-nov-2026
 
 Piezas que el inventario encontró copiadas en 3 o más módulos. **Retrocompatible**: todo lo que existía en 0.1.x
