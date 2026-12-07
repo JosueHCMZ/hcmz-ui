@@ -1,5 +1,10 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.3.1 — 6-dic-2026
+
+- El muñeco del botón de Claude pasa del SVG inline a la utilidad CSS `muneco-claude` (data URI en estilos.css): en módulos
+  con barra de cliente (Nómina, Resultados) el SVG sumaba +0,5 KB de JS; ahora solo pesa el `<a>`.
+
 ## 0.3.0 — 6-dic-2026
 
 - `Shell`: prop opcional `claude={{ modulo, seccion? }}` → botón «Preguntale a Claude» (handoff Portal Claude §2.5) después de `extras`
