@@ -1,5 +1,13 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.3.0 — 6-dic-2026
+
+- `Shell`: prop opcional `claude={{ modulo, seccion? }}` → botón «Preguntale a Claude» (handoff Portal Claude §2.5) después de `extras`
+  en escritorio (34×34, borde sutil, radio 9, muñeco quieto de 16 px sobre cuadrado `--tinta` de 24 px) y antes del tema en móvil (44×44).
+  Es un `<a>` sin JS a `https://portal.hcmz.online/?claude=<id>[&seccion=<texto>]` en la misma pestaña; el portal abre su panel con ese
+  `moduloActual`. Sin la prop no cambia nada. Ids `whatsapp*` se ignoran siempre.
+- Nuevos exports: `BotonClaude`, `urlClaude`, `ClaudeModulo`.
+
 ## 0.2.1 — 27-nov-2026
 
 - Medición de rendimiento: cada carga manda también su desglose (`antes` = redirecciones/caché, `dns`, `conexion`, `tls`, `espera`, `bajada`, `proto`) y `via` («local» si Traefik marcó `Server-Timing: hcmz`, si no «internet»). Los módulos deben tener `lib/registro-errores.ts` de la plantilla del 27-nov para reenviarlos; con la versión vieja se ignoran (nada se rompe).

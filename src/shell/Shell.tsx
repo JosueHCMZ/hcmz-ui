@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Circle, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { BotonClaude, type ClaudeModulo } from "./BotonClaude";
 import { BotonPortal, DivisorCabecera, URL_PORTAL } from "./BotonPortal";
 import { BotonTema } from "./BotonTema";
 
@@ -23,6 +24,9 @@ type Props = {
   persona: { nombre: string; nivel?: string; puedeEditar: boolean } | null;
   /** Extras del grupo derecho (frescura, avisos), alto ≤ 34. Van ANTES del tema. */
   extras?: ReactNode;
+  /** Botón «Preguntale a Claude» (34 px, después de `extras`): abre el panel de Claude en el portal con este módulo.
+   *  Sin la prop no se muestra. Nunca en WhatsApp (el paquete lo ignora para ids «whatsapp*»). */
+  claude?: ClaudeModulo;
   /** Franja propia DEBAJO de la barra (pestañas / navegación del módulo). */
   navegacion?: ReactNode;
   /** Barra pegada arriba al hacer scroll. */
@@ -50,7 +54,7 @@ type Props = {
 /* Barra de módulo (Sistema-de-diseno-Portal-HCMZ/reglas/barra-de-modulo.md). NO cambiar medidas ni orden: la
    transición «el ícono viaja» del portal cuenta con ellas (ícono en 88,29; nombre en 130,29). La barra va FUERA
    del <main>. La sesión se maneja en el Portal: aquí solo se regresa a él. */
-export function Shell({ modulo, persona, extras, navegacion, fija, ancho = "normal", urlPortal = URL_PORTAL, textoSoloLectura = "Tu cuenta puede ver pero no cambiar nada.", extrasMovil, accionesMovil, extrasEnMovil, avisoSoloLectura = true, claseContenido = "", children }: Props) {
+export function Shell({ modulo, persona, extras, claude, navegacion, fija, ancho = "normal", urlPortal = URL_PORTAL, textoSoloLectura = "Tu cuenta puede ver pero no cambiar nada.", extrasMovil, accionesMovil, extrasEnMovil, avisoSoloLectura = true, claseContenido = "", children }: Props) {
   const Glifo = modulo.icono ?? Circle;
   const accionMovil = accionesMovil ?? (extrasEnMovil ? extras : null);
   const nivel = persona?.nivel ?? (persona?.puedeEditar ? "Puede editar" : "Solo lectura");
@@ -76,6 +80,7 @@ export function Shell({ modulo, persona, extras, navegacion, fija, ancho = "norm
           <span className="whitespace-nowrap font-display text-[15px] font-medium tracking-[-0.01em] text-tinta">{modulo.nombre}</span>
           <div className="ml-auto flex items-center gap-[14px]">
             {extras}
+            {claude && <BotonClaude claude={claude} urlPortal={urlPortal} />}
             <BotonTema />
             {persona && (
               <div className="flex flex-col items-end gap-0.5 max-[1000px]:hidden">
@@ -92,9 +97,10 @@ export function Shell({ modulo, persona, extras, navegacion, fija, ancho = "norm
         <header className="hidden border-b border-borde-sutil bg-tarjeta max-[760px]:block">
           <div className="flex h-14 items-center gap-2.5 pl-4 pr-1.5">
             <Monograma alto={28} />
-            <span className={`whitespace-nowrap font-display text-[14.5px] font-medium text-tinta ${accionMovil ? "min-w-0 truncate" : ""}`}>{modulo.nombreCorto ?? modulo.nombre}</span>
+            <span className={`whitespace-nowrap font-display text-[14.5px] font-medium text-tinta ${accionMovil || claude ? "min-w-0 truncate" : ""}`}>{modulo.nombreCorto ?? modulo.nombre}</span>
             <span className="ml-auto flex">
               {accionMovil && <span className="flex items-center">{accionMovil}</span>}
+              {claude && <BotonClaude claude={claude} urlPortal={urlPortal} compacto />}
               <BotonTema grande />
               <BotonPortal href={urlPortal} compacto />
             </span>
