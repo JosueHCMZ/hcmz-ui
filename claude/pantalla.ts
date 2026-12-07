@@ -70,6 +70,67 @@ export function motivoProhibido(d: Descripcion, accion: Accion): string | null {
   return null;
 }
 
+/* ───────── formularios (versión 2 del panel) ─────────
+   Claude LLENA, la persona GUARDA. Solo se escribe en campos de un <form> que tiene su botón de guardar a la vista: un
+   campo suelto (fuera de un form, o en un form sin botón) suele guardarse solo al cambiar, y eso sería cambiar datos sin
+   que nadie confirme. El módulo puede marcar data-claude="llenar" en un contenedor para permitirlo igual, o "no". */
+
+export const VERSION_PANTALLA = 2;
+
+export type CampoForm = {
+  /** input | textarea | select */
+  tag: string;
+  tipo?: string;
+  /** data-claude más cercano: "no" | "ok" | "llenar" | undefined */
+  claude?: string;
+  enForm: boolean;
+  /** el form tiene un botón de enviar (la persona es quien lo toca) */
+  formConBoton: boolean;
+  bloqueado: boolean;
+  /** autocomplete del campo (one-time-code, cc-number, current-password…) */
+  autocompletar?: string;
+};
+
+const TIPOS_NO = ["password", "file", "hidden", "submit", "button", "reset", "image"];
+
+/** null = se puede llenar; si no, el motivo. */
+export function motivoNoLlenar(c: CampoForm): string | null {
+  if (c.claude === "no") return "Ese campo está marcado para que solo lo use la persona.";
+  if (!["input", "textarea", "select"].includes(c.tag)) return "Eso no es un campo de formulario.";
+  if (c.tipo === "password" || /password|one-time-code|cc-/.test(c.autocompletar ?? "")) return "Nunca escribo contraseñas, códigos ni datos de tarjeta.";
+  if (c.tipo && TIPOS_NO.includes(c.tipo)) return c.tipo === "file" ? "Los archivos los elige la persona." : "Ese campo no se llena.";
+  if (c.bloqueado) return "Ese campo está bloqueado (solo lectura).";
+  if (c.claude === "ok" || c.claude === "llenar") return null;
+  if (!c.enForm || !c.formConBoton) return "Ese campo no está en un formulario con botón de guardar: puede guardarse solo al cambiar, así que lo escribe la persona.";
+  return null;
+}
+
+const RE_SI = /^(si|sí|true|1|x|marcar|marcada|marcado|on|verdadero)$/;
+const RE_NO = /^(no|false|0|desmarcar|sin marcar|off|falso|)$/;
+/** «si»/«no» → true/false; otra cosa = null (no se entiende). */
+export function comoCasilla(v: string): boolean | null {
+  const t = plano(v);
+  return RE_SI.test(t) ? true : RE_NO.test(t) ? false : null;
+}
+
+/** Deja el valor como lo quiere un input de ese tipo; null = no sirve (y el campo queda como estaba). */
+export function valorPara(tipo: string, v: string): string | null {
+  const t = v.trim();
+  if (tipo === "date") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+    const m = t.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/); // 7/12/2026 = día/mes/año (Guatemala)
+    return m ? `${m[3]}-${m[2]!.padStart(2, "0")}-${m[1]!.padStart(2, "0")}` : null;
+  }
+  if (tipo === "number" || tipo === "range") {
+    const n = t.replace(/^Q\s*/i, "").replace(/,(?=\d{3}\b)/g, "");
+    return /^-?\d+(\.\d+)?$/.test(n) ? n : null;
+  }
+  if (tipo === "time") return /^\d{1,2}:\d{2}$/.test(t) ? t.padStart(5, "0") : null;
+  if (tipo === "month") return /^\d{4}-\d{2}$/.test(t) ? t : null;
+  if (tipo === "datetime-local") return /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}$/.test(t) ? t.replace(" ", "T") : null;
+  return v;
+}
+
 /* ───────── DOM ───────── */
 
 const ids = new Map<string, Element>();
@@ -109,7 +170,13 @@ function textoDe(el: Element): string {
 function etiquetaDe(el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
   const lab = el.id ? document.querySelector(`label[for="${CSS.escape(el.id)}"]`) : el.closest("label");
   // En un <label> que envuelve, el primer texto es la etiqueta (después puede haber botones o ayudas).
-  const t = lab?.querySelector("span, b, strong")?.textContent ?? lab?.textContent ?? "";
+  let t = lab?.querySelector("span, b, strong")?.textContent ?? "";
+  if (!t && lab) {
+    // Sin las opciones de un <select> ni el texto de botones que vivan dentro del label.
+    const copia = lab.cloneNode(true) as Element;
+    for (const x of Array.from(copia.querySelectorAll("select, textarea, input, button"))) x.remove();
+    t = copia.textContent ?? "";
+  }
   return t.replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
@@ -252,6 +319,164 @@ export function tablaCompleta(id: string): string {
     out += (out ? "\n" : "") + l;
   }
   return `${filas.length} filas · columnas separadas por tabulador\n${out}`;
+}
+
+/* ───────── formularios: DOM ───────── */
+
+type Campo = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+const esCampo = (el: Element): el is Campo => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+
+function campoForm(el: Element): CampoForm {
+  const c = el as Campo;
+  const f = c.form ?? el.closest("form");
+  const boton = f ? Array.from(f.querySelectorAll("button, input[type=submit], input[type=image]")).some((b) => (b instanceof HTMLButtonElement ? b.type === "submit" : true) && visible(b, innerHeight * 3)) : false;
+  return {
+    tag: el.tagName.toLowerCase(),
+    tipo: el instanceof HTMLInputElement ? el.type : undefined,
+    claude: el.closest("[data-claude]")?.getAttribute("data-claude") ?? undefined,
+    enForm: !!f,
+    formConBoton: boton,
+    bloqueado: c.disabled || (c as HTMLInputElement).readOnly === true || el.getAttribute("aria-readonly") === "true",
+    autocompletar: el.getAttribute("autocomplete") ?? undefined,
+  };
+}
+
+/** Los campos de datos a la vista (o cerca), con id k1, k2… y su valor actual. Nunca contraseñas. */
+export function leerFormulario(): string {
+  for (const k of Array.from(ids.keys())) if (k.startsWith("k")) ids.delete(k);
+  contador.k = 0;
+  const L: string[] = [];
+  let ultimoForm: Element | null = null;
+  let n = 0;
+  let saltados = 0;
+  const radios = new Set<string>();
+  for (const el of Array.from(document.querySelectorAll("input, textarea, select"))) {
+    if (!esCampo(el) || !visible(el, innerHeight * 2)) continue;
+    if (el instanceof HTMLInputElement && TIPOS_NO.includes(el.type)) continue;
+    const d = describir(el);
+    if (d.esFiltro && !(el.form && !d.formBusqueda)) continue; // buscadores y filtros: van por leer_pantalla
+    const no = motivoNoLlenar(campoForm(el));
+    if (no) {
+      saltados++;
+      continue;
+    }
+    if (n >= 40) break;
+    const f = el.form ?? el.closest("form");
+    if (f && f !== ultimoForm) {
+      ultimoForm = f;
+      const titulo = recorte(f.getAttribute("aria-label") ?? f.closest("dialog, [role=dialog], section, article")?.querySelector("h1, h2, h3")?.textContent ?? "", 50);
+      L.push(`Formulario${titulo ? ` «${titulo}»` : ""}:`);
+    }
+    const req = el.required ? " (obligatorio)" : "";
+    if (el instanceof HTMLSelectElement) {
+      const ops = Array.from(el.options).map((o) => recorte(o.text, 28)).filter(Boolean);
+      L.push(`${nuevoId("k", el)} lista «${etiquetaCampo(el)}»${req} = ${recorte(el.selectedOptions[0]?.text ?? "", 30) || "(vacío)"} [${ops.slice(0, 12).join("|")}${ops.length > 12 ? `|…+${ops.length - 12}` : ""}]`);
+    } else if (el instanceof HTMLInputElement && el.type === "radio") {
+      if (radios.has(el.name)) continue;
+      radios.add(el.name);
+      const grupo = Array.from(document.querySelectorAll<HTMLInputElement>(`input[type=radio][name="${CSS.escape(el.name)}"]`)).filter((r) => r.form === el.form);
+      const titulo = recorte(el.closest("fieldset")?.querySelector("legend")?.textContent ?? el.name, 40);
+      L.push(`${nuevoId("k", el)} opción «${titulo}»${req} = ${recorte(etiquetaCampo(grupo.find((r) => r.checked) ?? el), 30) || "(ninguna)"} [${grupo.map((r) => etiquetaCampo(r) || r.value).slice(0, 10).join("|")}]`);
+    } else if (el instanceof HTMLInputElement && el.type === "checkbox") {
+      L.push(`${nuevoId("k", el)} casilla «${etiquetaCampo(el)}» = ${el.checked ? "si" : "no"}`);
+    } else {
+      const tipo = el instanceof HTMLTextAreaElement ? "texto largo" : el.type === "text" ? "texto" : el.type === "date" ? "fecha AAAA-MM-DD" : el.type === "number" ? "número" : el.type;
+      L.push(`${nuevoId("k", el)} ${tipo} «${etiquetaCampo(el)}»${req}${el.value ? ` = "${recorte(el.value, 60)}"` : " = (vacío)"}`);
+    }
+    n++;
+  }
+  if (!n) return saltados ? "Hay campos, pero ninguno que yo pueda llenar: no están en un formulario con botón de guardar, o son solo de la persona." : "No veo ningún formulario abierto en esta página.";
+  if (saltados) L.push(`(${saltados} ${saltados === 1 ? "campo queda" : "campos quedan"} solo para la persona)`);
+  const salida = L.join("\n");
+  return salida.length > 3000 ? `${salida.slice(0, 2990)}…` : salida;
+}
+
+/** Escribe un campo. Devuelve el texto de lo que quedó, o lanza con el motivo. */
+function llenarCampo(el: Element, valor: string): string {
+  const no = motivoNoLlenar(campoForm(el));
+  if (no) throw new Error(no);
+  if (el instanceof HTMLSelectElement) {
+    const q = plano(valor);
+    const op = Array.from(el.options).find((o) => plano(o.text) === q || plano(o.value) === q) ?? (q ? Array.from(el.options).find((o) => plano(o.text).includes(q)) : undefined);
+    if (!op) throw new Error(`«${recorte(valor, 30)}» no está entre las opciones.`);
+    ponerValor(el, op.value);
+    return op.text.trim();
+  }
+  if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+    let objetivo = el;
+    let marcar: boolean | null = true;
+    if (el.type === "radio") {
+      const grupo = Array.from(document.querySelectorAll<HTMLInputElement>(`input[type=radio][name="${CSS.escape(el.name)}"]`)).filter((r) => r.form === el.form);
+      const q = plano(valor);
+      const r = grupo.find((x) => plano(etiquetaCampo(x)) === q || plano(x.value) === q) ?? grupo.find((x) => q && plano(etiquetaCampo(x)).includes(q));
+      if (!r) throw new Error(`«${recorte(valor, 30)}» no está entre las opciones.`);
+      objetivo = r;
+    } else marcar = comoCasilla(valor);
+    if (marcar === null) throw new Error("Para una casilla el valor es «si» o «no».");
+    // click() y no .checked: así React y los formularios ven el cambio como si lo hiciera la persona.
+    if (objetivo.checked !== marcar) objetivo.click();
+    return objetivo.type === "radio" ? etiquetaCampo(objetivo) || objetivo.value : marcar ? "si" : "no";
+  }
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    const v = valorPara(el instanceof HTMLTextAreaElement ? "textarea" : el.type, valor);
+    if (v === null) throw new Error(`«${recorte(valor, 30)}» no sirve para un campo de tipo ${(el as HTMLInputElement).type}.`);
+    const max = el.maxLength > 0 ? el.maxLength : el instanceof HTMLTextAreaElement ? 4000 : 500;
+    ponerValor(el, v.slice(0, max));
+    return recorte(el.value, 40);
+  }
+  throw new Error("Eso no es un campo de formulario.");
+}
+
+/* ───────── portapapeles e imprimir ───────── */
+
+async function copiar(texto: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return;
+  } catch {}
+  // Sin permiso (Firefox/Safari piden un toque reciente): el método viejo, con un textarea fuera de la vista.
+  const t = document.createElement("textarea");
+  t.value = texto;
+  t.setAttribute("readonly", "");
+  Object.assign(t.style, { position: "fixed", top: "0", left: "-9999px", opacity: "0" });
+  document.body.appendChild(t);
+  t.select();
+  const ok = document.execCommand("copy");
+  t.remove();
+  if (!ok) throw new Error("El navegador no dejó copiar. Mostrale el texto a la persona para que lo copie ella.");
+}
+
+/** Al imprimir la página, el panel de Claude (y su barra) no salen en el papel. */
+function sinPanelAlImprimir() {
+  if (document.getElementById("cc-imprimir")) return;
+  const st = document.createElement("style");
+  st.id = "cc-imprimir";
+  st.textContent = `@media print { ${PANEL}, [data-cc-barra], [data-cc-caminante] { display: none !important; } }`;
+  document.head.appendChild(st);
+}
+
+async function imprimirArchivo(id: string): Promise<string> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) throw new Error("Ese id de archivo no es válido.");
+  const r = await fetch(`/api/claude/archivo/${id}`, { credentials: "same-origin" }).catch(() => null);
+  if (!r || !r.ok) throw new Error("Desde esta página no puedo abrir ese archivo: que la persona lo abra en «Mis archivos» del portal y lo imprima desde ahí.");
+  if (!(r.headers.get("content-type") ?? "").includes("pdf")) throw new Error("Solo se imprimen directo los PDF: generalo en PDF, o que la persona lo descargue y lo imprima desde su programa.");
+  const url = URL.createObjectURL(await r.blob());
+  document.getElementById("cc-marco-imprimir")?.remove();
+  const marco = document.createElement("iframe");
+  marco.id = "cc-marco-imprimir";
+  Object.assign(marco.style, { position: "fixed", right: "0", bottom: "0", width: "1px", height: "1px", border: "0", opacity: "0" });
+  marco.src = url;
+  await new Promise<void>((ok, mal) => {
+    marco.onload = () => ok();
+    marco.onerror = () => mal(new Error("No se pudo abrir el PDF para imprimir."));
+    document.body.appendChild(marco);
+    setTimeout(ok, 4000);
+  });
+  await dormir(400); // el visor de PDF termina de montar
+  marco.contentWindow?.focus();
+  marco.contentWindow?.print();
+  setTimeout(() => URL.revokeObjectURL(url), 120_000);
+  return "Abrí el diálogo de imprimir con el PDF. La persona elige la impresora y confirma.";
 }
 
 /* ───────── ejecutar ───────── */
@@ -403,6 +628,52 @@ export async function ejecutar(nombre: string, input: Record<string, unknown>, a
         halo(el, 1200);
         await dormir(450);
         return { texto: `Elegí «${op.text.trim()}» en «${etiquetaCampo(s)}».` };
+      }
+      case "copiar_al_portapapeles": {
+        const texto = String(input.texto ?? "").slice(0, 50_000);
+        if (!texto.trim()) return { texto: "No hay nada que copiar.", error: true };
+        await copiar(texto);
+        return { texto: `Copiado al portapapeles (${texto.length} caracteres). La persona ya puede pegarlo.` };
+      }
+      case "imprimir": {
+        const archivo = String(input.archivo ?? "").trim();
+        if (archivo) return { texto: await imprimirArchivo(archivo) };
+        sinPanelAlImprimir();
+        // Fuera de este turno: print() frena la página mientras el diálogo está abierto y la respuesta tiene que salir.
+        setTimeout(() => window.print(), 250);
+        return { texto: "Abrí el diálogo de imprimir de esta página. La persona elige la impresora y confirma." };
+      }
+      case "leer_formulario":
+        return { texto: leerFormulario() };
+      case "llenar_formulario": {
+        const campos = Array.isArray(input.campos) ? (input.campos as { id?: unknown; valor?: unknown }[]).slice(0, 40) : [];
+        if (!campos.length) return { texto: "Faltan los campos: [{id, valor}].", error: true };
+        const bien: string[] = [];
+        const mal: string[] = [];
+        let primero = true;
+        for (const c of campos) {
+          try {
+            const el = elDe(c.id);
+            if (!String(c.id).startsWith("k")) throw new Error("Ese id no es de un campo de formulario: usá los de leer_formulario.");
+            const no = motivoNoLlenar(campoForm(el));
+            if (no) throw new Error(no);
+            if (primero) {
+              await llevar(el);
+              await anim.ir(el);
+              await anim.tocar(el);
+              primero = false;
+            }
+            const quedo = llenarCampo(el, String(c.valor ?? ""));
+            halo(el, 6000);
+            const radio = el instanceof HTMLInputElement && el.type === "radio";
+            bien.push(`«${radio ? recorte(el.closest("fieldset")?.querySelector("legend")?.textContent ?? el.name, 40) : etiquetaCampo(el as Campo)}» = ${quedo}`);
+            await dormir(140);
+          } catch (e) {
+            mal.push(`${String(c.id)}: ${e instanceof Error ? e.message : "no se pudo"}`);
+          }
+        }
+        const partes = [bien.length ? `Llené ${bien.length}: ${bien.join("; ")}.` : "", mal.length ? `No llené ${mal.length}: ${mal.join(" · ")}` : "", bien.length ? "NO guardé nada: la persona revisa y toca Guardar." : ""].filter(Boolean);
+        return { texto: partes.join(" "), ...(bien.length ? {} : { error: true }) };
       }
       case "ir_a": {
         const ruta = String(input.ruta ?? "");

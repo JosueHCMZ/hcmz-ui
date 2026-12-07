@@ -2,6 +2,8 @@
    módulo reenvía al portal por dentro (claude/servidor.ts). Nunca tira: un fallo vuelve como texto humano.
    Tipos = los de lib/claude/tipos.ts del portal (copiados: el paquete no depende del portal). */
 
+import { VERSION_PANTALLA } from "./pantalla";
+
 export type EstadoTarjeta = "pendiente" | "hecha" | "cancelada" | "deshecha";
 export type TarjetaClaude = { id: string; clase: string; datos: Record<string, unknown>; estado: EstadoTarjeta };
 export type PendienteCliente = { id: string; nombre: string; input: unknown };
@@ -51,7 +53,7 @@ export async function info(): Promise<InfoModulo | null> {
 export async function preguntar(p: PedidoChat): Promise<RespuestaClaude> {
   if (mockActivo()) return mock(p);
   try {
-    const { status, datos } = await post<RespuestaClaude & { error?: string }>({ accion: "chat", ruta: "panel", pantalla: true, ...p });
+    const { status, datos } = await post<RespuestaClaude & { error?: string }>({ accion: "chat", ruta: "panel", pantalla: VERSION_PANTALLA, ...p });
     if (datos && typeof datos.texto === "string") return { ...datos, tarjetas: datos.tarjetas ?? [], fuentes: datos.fuentes ?? [] };
     if (status === 401) return { texto: "Tu sesión expiró. Recargá la página para volver a entrar.", tarjetas: [], fuentes: [] };
     return { texto: datos?.error ?? "No pude contestar ahora. Probá de nuevo en un momento.", tarjetas: [], fuentes: [] };

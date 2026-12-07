@@ -1,6 +1,6 @@
 // bun test tests — Claude maneja la página: qué NO puede tocar (lógica pura) y la ruta del módulo que reenvía al portal.
 import { afterEach, describe, expect, test } from "bun:test";
-import { motivoProhibido, type Descripcion } from "../claude/pantalla";
+import { comoCasilla, motivoNoLlenar, motivoProhibido, valorPara, type CampoForm, type Descripcion } from "../claude/pantalla";
 import { mismoOrigen, rutaClaude, usarEnvioDePrueba } from "../claude/servidor";
 
 const d = (x: Partial<Descripcion>): Descripcion => ({ tag: "button", tipo: "button", texto: "", enForm: false, formBusqueda: false, ...x });
@@ -83,5 +83,44 @@ describe("rutaClaude (servidor del módulo)", () => {
   test("WhatsApp nunca", async () => {
     const r = await rutaClaude({ modulo: "whatsapp", correo: () => "a@h.gt" })(req({ origin: "https://inventario.hcmz.online" }));
     expect(r.status).toBe(404);
+  });
+});
+
+describe("formularios · Claude llena, la persona guarda", () => {
+  const c = (x: Partial<CampoForm>): CampoForm => ({ tag: "input", tipo: "text", enForm: true, formConBoton: true, bloqueado: false, ...x });
+  test("campo de un formulario con botón de guardar: sí", () => {
+    expect(motivoNoLlenar(c({}))).toBeNull();
+    expect(motivoNoLlenar(c({ tag: "textarea", tipo: undefined }))).toBeNull();
+    expect(motivoNoLlenar(c({ tag: "select", tipo: undefined }))).toBeNull();
+    expect(motivoNoLlenar(c({ tipo: "checkbox" }))).toBeNull();
+  });
+  test("campo suelto o form sin botón (puede guardarse solo): no, salvo que el módulo lo marque", () => {
+    expect(motivoNoLlenar(c({ enForm: false, formConBoton: false }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ formConBoton: false }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ enForm: false, formConBoton: false, claude: "llenar" }))).toBeNull();
+  });
+  test("nunca contraseñas, códigos, tarjetas, archivos, ocultos ni bloqueados; data-claude=no manda", () => {
+    expect(motivoNoLlenar(c({ tipo: "password" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ tipo: "password", claude: "llenar" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ autocompletar: "one-time-code" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ autocompletar: "cc-number" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ autocompletar: "new-password" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ tipo: "file" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ tipo: "hidden" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ bloqueado: true }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ claude: "no" }))).not.toBeNull();
+    expect(motivoNoLlenar(c({ tag: "button" }))).not.toBeNull();
+  });
+  test("valores: fechas de Guatemala, montos, horas y casillas", () => {
+    expect(valorPara("date", "2026-12-07")).toBe("2026-12-07");
+    expect(valorPara("date", "7/12/2026")).toBe("2026-12-07");
+    expect(valorPara("date", "mañana")).toBeNull();
+    expect(valorPara("number", "Q 1,250.50")).toBe("1250.50");
+    expect(valorPara("number", "doce")).toBeNull();
+    expect(valorPara("time", "8:30")).toBe("08:30");
+    expect(valorPara("text", " tal cual ")).toBe(" tal cual ");
+    expect(comoCasilla("Sí")).toBe(true);
+    expect(comoCasilla("no")).toBe(false);
+    expect(comoCasilla("tal vez")).toBeNull();
   });
 });

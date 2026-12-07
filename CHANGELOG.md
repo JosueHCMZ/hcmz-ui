@@ -1,5 +1,19 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.0 — 7-dic-2026
+
+- **Claude y el navegador de la persona** (`claude-pantalla`, versión 2; el panel manda `pantalla: 2` y el portal recién
+  ahí ofrece estas herramientas, así un módulo con el paquete viejo sigue igual):
+  - `copiar_al_portapapeles`: deja un texto listo para pegar (tablas con tabulador: pegan bien en Excel).
+  - `imprimir`: abre el diálogo de imprimir de la página (el panel no sale en el papel) o de un PDF de Claude
+    (solo en el portal, que es donde viven los archivos).
+  - `leer_formulario` + `llenar_formulario`: Claude LLENA y la persona GUARDA. Solo escribe en campos de un `<form>`
+    que tiene su botón de guardar a la vista; nunca contraseñas, códigos, tarjetas, archivos, ocultos ni bloqueados.
+    Un campo suelto (puede guardarse solo al cambiar) se rechaza. Marcas del módulo: `data-claude="llenar"` en un
+    contenedor lo permite igual; `data-claude="no"` lo prohíbe. Guardar sigue prohibido (`tocar` lo rechaza).
+- La etiqueta de un `<select>` dentro de su `<label>` ya no arrastra el texto de las opciones.
+- Nuevo export `VERSION_PANTALLA` (quien arma su propio pedido, como el panel del portal, manda `pantalla: VERSION_PANTALLA`).
+
 ## 0.4.0 — 7-dic-2026
 
 - **Claude dentro del módulo**: el botón «Preguntale a Claude» ya no lleva al portal; abre el panel embebido (mismo diseño
