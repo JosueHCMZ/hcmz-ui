@@ -1,5 +1,29 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.4.0 — 7-dic-2026
+
+- **Claude dentro del módulo**: el botón «Preguntale a Claude» ya no lleva al portal; abre el panel embebido (mismo diseño
+  que el del portal: flotante abajo a la derecha, pantalla completa en el teléfono; mascota, tarjetas, fuentes y toast).
+  El panel (`claude/`) se baja con `import()` SOLO al tocar el botón (empieza con el cursor encima): la carga inicial
+  suma únicamente el componente de cliente del botón (`AbrirClaude`). Sin JS, el `<a>` sigue yendo a `?claude=<id>`.
+- El módulo tiene que montar la ruta (una línea):
+  `app/api/portal/claude/chat/route.ts` → `export const POST = rutaClaude({ modulo: "<id>", correo })` de
+  `@j3ehcmz/ui/claude-servidor`. Reenvía por la red interna a `http://coolify-proxy/api/claude/desde-modulo`
+  (Host portal.hcmz.online) con `PORTAL_CLAUDE_SECRET` y el correo ya validado. Sin la variable responde «sin configurar».
+- **Claude maneja la página** (`@j3ehcmz/ui/claude-pantalla`): leer_pantalla, desplazar, tocar, escribir_en_filtro,
+  elegir, ir_a, resaltar, tabla_en_pantalla. El muñeco camina hasta el elemento (`claude-caminante`), halo #D77757,
+  barra «Claude está usando la página · Detener». Sin animación con `prefers-reduced-motion`.
+  Nunca toca: submit de formularios que no son de búsqueda; textos/aria con guardar, eliminar, borrar, enviar,
+  confirmar, aprobar, rechazar, anular, pagar, cerrar sesión, salir, subir, importar; campos que no son de búsqueda o
+  filtro. Marcas para el módulo: `data-claude="no"` (Claude nunca lo toca) y `data-claude="ok"` (sí puede, p. ej. un
+  «Enviar búsqueda» o un select de filtro dentro de un form).
+- `ir_a` navega con el enlace de la página o con el router de Next (sin recargar); si tiene que recargar, el pedido
+  sigue cuando la persona vuelve a abrir a Claude.
+- Conversación guardada en el navegador por persona y módulo (`localStorage` «hcmz-claude:<módulo>»).
+- `Shell`: el monograma usa el PNG de `public/marca/` sin `/_next/image` (`unoptimized`, sin `priority`): era una
+  petición DYNAMIC de 250–350 ms en Cloudflare que competía con el CSS.
+- Nuevos exports: `@j3ehcmz/ui/claude-servidor`, `claude-pantalla`, `claude-bucle`, `claude-caminante`.
+
 ## 0.3.1 — 6-dic-2026
 
 - El muñeco del botón de Claude pasa del SVG inline a la utilidad CSS `muneco-claude` (data URI en estilos.css): en módulos

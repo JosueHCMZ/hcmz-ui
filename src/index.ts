@@ -3,7 +3,8 @@
 
 export { Shell, Monograma, type Modulo } from "./shell/Shell";
 export { BotonPortal, DivisorCabecera, URL_PORTAL } from "./shell/BotonPortal";
-export { BotonClaude, urlClaude, type ClaudeModulo } from "./shell/BotonClaude";
+export { BotonClaude } from "./shell/BotonClaude";
+export { urlClaude, type ClaudeModulo } from "./shell/url-claude";
 export { BotonTema } from "./shell/BotonTema";
 
 export { Boton, BotonIcono, Pista, FilaInterruptor, Segmentado, Interruptor } from "./ui/controles";

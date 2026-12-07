@@ -1,6 +1,6 @@
 // bun test tests — URL del botón «Preguntale a Claude» (Shell → prop `claude`).
 import { describe, expect, test } from "bun:test";
-import { urlClaude } from "../src/shell/BotonClaude";
+import { urlClaude } from "../src/shell/url-claude";
 
 describe("urlClaude", () => {
   test("solo el módulo", () => {

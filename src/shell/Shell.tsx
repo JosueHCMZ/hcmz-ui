@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { Circle, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { BotonClaude, type ClaudeModulo } from "./BotonClaude";
+import { BotonClaude } from "./BotonClaude";
+import type { ClaudeModulo } from "./url-claude";
 import { BotonPortal, DivisorCabecera, URL_PORTAL } from "./BotonPortal";
 import { BotonTema } from "./BotonTema";
 
@@ -132,7 +133,9 @@ export function Shell({ modulo, persona, extras, claude, navegacion, fija, ancho
   );
 }
 
-/** Monograma «M» del hospital (alt según la regla de marca). Lee /marca/monograma-m.png del public/ del módulo (todos lo tienen). */
+/** Monograma «M» del hospital (alt según la regla de marca). Lee /marca/monograma-m.png del public/ del módulo (todos lo tienen), sin /_next/image. */
 export function Monograma({ alto = 30 }: { alto?: number }) {
-  return <Image src="/marca/monograma-m.png" alt="Hospital Centro Médico Zacapa" width={200} height={170} priority style={{ height: alto, width: "auto", display: "block" }} />;
+  // unoptimized: el PNG estático de public/marca/ (Cloudflare lo cachea). Con /_next/image era una petición DYNAMIC de
+  // 250–350 ms que competía con el CSS en los 40 módulos (revisión de rendimiento, 7-dic-2026). Sin preload: no es el LCP.
+  return <Image src="/marca/monograma-m.png" alt="Hospital Centro Médico Zacapa" width={200} height={170} unoptimized loading="eager" decoding="async" style={{ height: alto, width: "auto", display: "block" }} />;
 }
