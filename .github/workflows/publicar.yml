@@ -1,0 +1,44 @@
+# Publica @j3ehcmz/ui en npm al subir una etiqueta vX.Y.Z (8-dic-2026).
+# Sin contraseñas ni tokens guardados: npm confía en ESTE flujo de ESTE repositorio («Trusted Publisher», OIDC).
+# Configuración única en npmjs.com → paquete @j3ehcmz/ui → Settings → Trusted Publisher → GitHub Actions:
+#   Organization or user: JosueHCMZ · Repository: hcmz-ui · Workflow filename: publicar.yml
+name: Publicar en npm
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # La publicación confiable necesita npm 11.5.1 o más nuevo.
+      - run: npm install -g npm@latest
+      - name: La etiqueta tiene que coincidir con package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $v"; exit 1; }
+      - name: Publicar (si esa versión todavía no está en npm)
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if npm view "@j3ehcmz/ui@$v" version >/dev/null 2>&1; then
+            echo "La $v ya está publicada: nada que hacer."
+          else
+            npm publish --access public
+          fi
