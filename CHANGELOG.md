@@ -1,5 +1,10 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.2 — 8-dic-2026
+
+- `llenar_formulario` comprueba al final que cada campo conserve lo escrito: si la página redibujó y lo perdió, lo reporta
+  como no llenado en vez de darlo por hecho.
+
 ## 0.5.1 — 8-dic-2026
 
 - **Archivos en el panel de los módulos**: lo que Claude genera (Excel, PDF, Word) se ve como tarjeta de descarga, igual

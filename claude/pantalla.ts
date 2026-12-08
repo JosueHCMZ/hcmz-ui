@@ -650,6 +650,7 @@ export async function ejecutar(nombre: string, input: Record<string, unknown>, a
         if (!campos.length) return { texto: "Faltan los campos: [{id, valor}].", error: true };
         const bien: string[] = [];
         const mal: string[] = [];
+        const puestos: { el: Element; valor: string; linea: string }[] = [];
         let primero = true;
         for (const c of campos) {
           try {
@@ -666,11 +667,21 @@ export async function ejecutar(nombre: string, input: Record<string, unknown>, a
             const quedo = llenarCampo(el, String(c.valor ?? ""));
             halo(el, 6000);
             const radio = el instanceof HTMLInputElement && el.type === "radio";
-            bien.push(`«${radio ? recorte(el.closest("fieldset")?.querySelector("legend")?.textContent ?? el.name, 40) : etiquetaCampo(el as Campo)}» = ${quedo}`);
+            const linea = `«${radio ? recorte(el.closest("fieldset")?.querySelector("legend")?.textContent ?? el.name, 40) : etiquetaCampo(el as Campo)}» = ${quedo}`;
+            bien.push(linea);
+            if (!(el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio"))) puestos.push({ el, valor: (el as HTMLInputElement).value, linea });
             await dormir(140);
           } catch (e) {
             mal.push(`${String(c.id)}: ${e instanceof Error ? e.message : "no se pudo"}`);
           }
+        }
+        // Comprobar al final: si la página redibujó y un campo ya no tiene lo escrito (o desapareció), se dice; nunca «llené» de más.
+        await dormir(250);
+        for (const x of puestos) {
+          if (x.el.isConnected && (x.el as HTMLInputElement).value === x.valor) continue;
+          const i = bien.indexOf(x.linea);
+          if (i >= 0) bien.splice(i, 1);
+          mal.push(`${x.linea.split(" = ")[0]}: lo escribí pero la página no lo conservó; que lo ponga la persona`);
         }
         const partes = [bien.length ? `Llené ${bien.length}: ${bien.join("; ")}.` : "", mal.length ? `No llené ${mal.length}: ${mal.join(" · ")}` : "", bien.length ? "NO guardé nada: la persona revisa y toca Guardar." : ""].filter(Boolean);
         return { texto: partes.join(" "), ...(bien.length ? {} : { error: true }) };
