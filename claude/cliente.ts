@@ -8,8 +8,11 @@ export type EstadoTarjeta = "pendiente" | "hecha" | "cancelada" | "deshecha";
 export type TarjetaClaude = { id: string; clase: string; datos: Record<string, unknown>; estado: EstadoTarjeta };
 export type PendienteCliente = { id: string; nombre: string; input: unknown };
 export type Bloqueo = "tope_mensual" | "tope_diario" | "rate_limit" | "sin_configurar";
+/** Archivo que generó Claude (vive en el portal): el panel lo dibuja como tarjeta de descarga. */
+export type ArchivoCorto = { id: string; nombre: string; formato?: string; bytes?: number };
 export type RespuestaClaude = {
   texto: string;
+  archivos?: ArchivoCorto[];
   tarjetas: TarjetaClaude[];
   fuentes: string[];
   abrir?: { modulo: string; nombre: string; seccion?: string };
@@ -53,7 +56,7 @@ export async function info(): Promise<InfoModulo | null> {
 export async function preguntar(p: PedidoChat): Promise<RespuestaClaude> {
   if (mockActivo()) return mock(p);
   try {
-    const { status, datos } = await post<RespuestaClaude & { error?: string }>({ accion: "chat", ruta: "panel", pantalla: VERSION_PANTALLA, ...p });
+    const { status, datos } = await post<RespuestaClaude & { error?: string }>({ accion: "chat", ruta: "panel", pantalla: VERSION_PANTALLA, archivos: true, ...p });
     if (datos && typeof datos.texto === "string") return { ...datos, tarjetas: datos.tarjetas ?? [], fuentes: datos.fuentes ?? [] };
     if (status === 401) return { texto: "Tu sesión expiró. Recargá la página para volver a entrar.", tarjetas: [], fuentes: [] };
     return { texto: datos?.error ?? "No pude contestar ahora. Probá de nuevo en un momento.", tarjetas: [], fuentes: [] };

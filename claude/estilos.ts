@@ -56,6 +56,12 @@ export const CSS_PANEL = `
 .ccp-pie{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--tinta-3)}
 .ccp-pie span{flex:1}
 .ccp-cero{min-height:24px;flex:none;border:0;background:transparent;font-size:12px;color:var(--tinta-2)!important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.ccp-arch{display:flex;align-items:center;gap:10px;margin-left:38px;border:1px solid var(--borde-sutil);border-radius:12px;background:var(--piedra-tarjeta);padding:10px 12px;color:var(--tinta);text-decoration:none}
+.ccp-arch:hover{background:var(--piedra-sutil)}
+.ccp-arch:focus-visible{outline:2px solid #D77757;outline-offset:2px}
+.ccp-arch-n{display:flex;min-width:0;flex:1;flex-direction:column;gap:1px}
+.ccp-arch-n b{font-weight:500;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
+.ccp-arch-n small{font-size:12px;line-height:1.4;color:var(--tinta-3)}
 .ccp-tj{overflow:hidden;border:1px solid var(--borde-sutil);border-radius:12px;background:var(--piedra-tarjeta);margin-left:38px}
 .ccp-tj-eti{padding:12px 14px 2px;font-family:${MONO};font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta-3)}
 .ccp-tj-tit{padding:0 14px 10px;font-family:${SORA};font-size:16px;line-height:1.4;letter-spacing:-.01em;text-wrap:pretty}

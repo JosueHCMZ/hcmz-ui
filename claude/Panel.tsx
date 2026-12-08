@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BookOpen, CircleAlert, CornerDownLeft, Mic, MicOff, Send, X } from "lucide-react";
+import { BookOpen, CircleAlert, CornerDownLeft, Download, FileText, Mic, MicOff, Send, X } from "lucide-react";
 import { URL_PORTAL } from "../src/shell/BotonPortal";
 import { seguirConPantalla, type ResultadoNavegador } from "./bucle-cliente";
 import { Caminante, type CaminanteRef } from "./Caminante";
@@ -17,7 +17,9 @@ import { textoHecho, TarjetaConfirmacion, vistaTarjeta } from "./Tarjeta";
    Claude puede manejar la página (claude/pantalla.ts): el muñeco camina hasta el elemento, lo toca y aparece la barra
    «Claude está usando la página · Detener». La conversación se guarda en ESTE navegador, por persona y módulo. */
 
-type Mensaje = { id: string; rol: "user" | "assistant"; texto: string; fuentes?: string[]; tarjetas?: TarjetaClaude[]; abrir?: RespuestaClaude["abrir"]; bloqueo?: RespuestaClaude["bloqueo"] };
+const tamano = (b?: number) => (!b ? "" : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+
+type Mensaje = { id: string; rol: "user" | "assistant"; texto: string; fuentes?: string[]; tarjetas?: TarjetaClaude[]; archivos?: RespuestaClaude["archivos"]; abrir?: RespuestaClaude["abrir"]; bloqueo?: RespuestaClaude["bloqueo"] };
 
 const MAX = 20;
 const CLAVE = (modulo: string) => `hcmz-claude:${modulo}`;
@@ -182,7 +184,7 @@ export function PanelClaude({ modulo, seccion, alCerrar, urlPortal = URL_PORTAL 
 
   async function terminar(r: RespuestaClaude & { detenido?: boolean }) {
     setOcupado(false);
-    setMensajes((ms) => [...ms, { id: nuevoId(), rol: "assistant", texto: r.texto || "Listo.", fuentes: r.fuentes, tarjetas: r.tarjetas, abrir: r.abrir, bloqueo: r.bloqueo }]);
+    setMensajes((ms) => [...ms, { id: nuevoId(), rol: "assistant", texto: r.texto || "Listo.", fuentes: r.fuentes, tarjetas: r.tarjetas, ...(r.archivos?.length ? { archivos: r.archivos.slice(0, 6) } : {}), abrir: r.abrir, bloqueo: r.bloqueo }]);
     setGesto(r.bloqueo ? "triste" : r.tarjetas.length ? "idea" : "habla");
     if (!r.bloqueo) setTimeout(() => setGesto((g) => (g === "habla" || g === "idea" ? null : g)), 2400);
     await caminante.current?.volver();
@@ -390,6 +392,16 @@ export function PanelClaude({ modulo, seccion, alCerrar, urlPortal = URL_PORTAL 
                     )}
                   </div>
                 </div>
+                {m.archivos?.map((a) => (
+                  <a key={a.id} className="ccp-arch" href={`${urlPortal}/ir/archivo-${encodeURIComponent(a.id)}`} download>
+                    <FileText size={18} strokeWidth={1.75} aria-hidden />
+                    <span className="ccp-arch-n">
+                      <b>{a.nombre}</b>
+                      <small>{[a.formato?.toUpperCase(), tamano(a.bytes), "también queda en Mis archivos del portal"].filter(Boolean).join(" · ")}</small>
+                    </span>
+                    <Download size={16} strokeWidth={2} aria-label="Descargar" />
+                  </a>
+                ))}
                 {m.tarjetas
                   ?.filter((t) => t.clase !== "fijar")
                   .map((t) => (

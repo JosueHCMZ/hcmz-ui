@@ -1,5 +1,13 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.1 — 8-dic-2026
+
+- **Archivos en el panel de los módulos**: lo que Claude genera (Excel, PDF, Word) se ve como tarjeta de descarga, igual
+  que en el portal, y se juntan los de todas las vueltas cuando Claude maneja la página. El panel manda `archivos: true`
+  para que el portal deje de agregar el enlace de texto que usaba como parche.
+- La tarjeta de confirmación conoce las clases nuevas: `modulo_cambio` (cambio en un módulo, con sus datos),
+  `escaneo`, `compartir` y `correo` (borrador). Antes salían como «Confirmar / Cambio» sin detalle.
+
 ## 0.5.0 — 7-dic-2026
 
 - **Claude y el navegador de la persona** (`claude-pantalla`, versión 2; el panel manda `pantalla: 2` y el portal recién

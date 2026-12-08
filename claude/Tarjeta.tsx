@@ -20,6 +20,34 @@ export function vistaTarjeta(t: TarjetaClaude): Vista {
   switch (t.clase) {
     default:
       return { etiqueta: "Confirmar", titulo: str(d.titulo) || str(d.texto) || "Cambio", filas: [], ok: "Confirmar", hecho: "Hecho" };
+    case "modulo_cambio": {
+      // Cambio en un módulo (herramienta «cambio»): lo que va a pasar y los datos reales que se mandan.
+      const campos = Array.isArray(d.campos) ? (d.campos as { k?: unknown; v?: unknown }[]).slice(0, 8).map((c) => ({ k: str(c.k), v: str(c.v) })) : [];
+      return { etiqueta: `Cambio en ${str(d.moduloNombre)}`, titulo: str(d.queSeHara) || str(d.descripcion), filas: [...campos.filter((c) => c.k), ...conFila("Lo hace", str(d.moduloNombre))], ok: "Confirmar", hecho: "Hecho" };
+    }
+    case "escaneo":
+      return {
+        etiqueta: "Escanear para Claude",
+        titulo: str(d.nombre) || "Escaneo",
+        filas: [{ k: "Escáner", v: str(d.escanerNombre) }, ...conFila("En", str(d.equipo)), { k: "Hojas", v: `${d.caras === "doble" ? "Doble cara" : "Una cara"} · ${d.color ? "color" : "gris"}` }, { k: "Antes", v: "Poné las hojas en la bandeja" }, { k: "Queda", v: "Un PDF en tus archivos; avisame cuando termine" }],
+        ok: "Escanear",
+        hecho: "Pedido al escáner",
+      };
+    case "compartir": {
+      const quienes = [...lista(d.nombres), ...lista(d.areas).map((a) => `todo ${a}`)];
+      return { etiqueta: "Mandar por Compartir", titulo: str(d.nombre), filas: [{ k: "Para", v: quienes.join(", ") }, { k: "Disponible", v: str(d.duracionTexto) || "3 días" }, ...conFila("Nota", str(d.mensaje))], ok: "Mandar", hecho: "Enviado" };
+    }
+    case "correo": {
+      const adj = d.adjunto && typeof d.adjunto === "object" ? str((d.adjunto as { nombre?: unknown }).nombre) : "";
+      const texto = str(d.cuerpo).replace(/\s+/g, " ");
+      return {
+        etiqueta: "Borrador de correo",
+        titulo: str(d.asunto),
+        filas: [{ k: "Para", v: lista(d.paraNombres).join(", ") }, ...conFila("Copia", lista(d.ccNombres).join(", ")), { k: "Texto", v: texto.length > 180 ? `${texto.slice(0, 179)}…` : texto }, ...conFila("Adjunto", adj), { k: "Pasa", v: "Queda en Borradores de Correo; lo enviás vos" }],
+        ok: "Crear borrador",
+        hecho: "Borrador creado",
+      };
+    }
     case "acceso": {
       const quitar = d.nivel === "quitar";
       return {
