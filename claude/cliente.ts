@@ -37,9 +37,13 @@ export type InfoModulo = {
 
 export const RUTA = "/api/portal/claude/chat";
 const ERROR_RED = "No pude hablar con el portal. Revisá la conexión y probá de nuevo.";
+const ERROR_LENTO = "Se tardó demasiado y lo corté. Probá de nuevo; si era algo largo, pedímelo por partes.";
+/** El portal corta el pedido a los 65 s (95 s con archivos): si a los 135 s no llegó nada, algo en el camino se colgó. */
+const ESPERA_MS = 135_000;
+const esLento = (e: unknown) => e instanceof DOMException && e.name === "TimeoutError";
 
 async function post<T>(cuerpo: unknown): Promise<{ status: number; datos: T | null }> {
-  const r = await fetch(RUTA, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), cache: "no-store" });
+  const r = await fetch(RUTA, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo), cache: "no-store", signal: AbortSignal.timeout(ESPERA_MS) });
   return { status: r.status, datos: (await r.json().catch(() => null)) as T | null };
 }
 
@@ -60,8 +64,8 @@ export async function preguntar(p: PedidoChat): Promise<RespuestaClaude> {
     if (datos && typeof datos.texto === "string") return { ...datos, tarjetas: datos.tarjetas ?? [], fuentes: datos.fuentes ?? [] };
     if (status === 401) return { texto: "Tu sesión expiró. Recargá la página para volver a entrar.", tarjetas: [], fuentes: [] };
     return { texto: datos?.error ?? "No pude contestar ahora. Probá de nuevo en un momento.", tarjetas: [], fuentes: [] };
-  } catch {
-    return { texto: ERROR_RED, tarjetas: [], fuentes: [] };
+  } catch (e) {
+    return { texto: esLento(e) ? ERROR_LENTO : ERROR_RED, tarjetas: [], fuentes: [] };
   }
 }
 

@@ -203,6 +203,13 @@ export function PanelClaude({ modulo, seccion, alCerrar, urlPortal = URL_PORTAL 
     await terminar(r);
   }
 
+  // Si pasa de 12 s, que la persona sepa que sigue trabajando (y no que se colgó).
+  useEffect(() => {
+    if (!ocupado) return;
+    const t = setTimeout(() => setPensando("Sigo en eso, está tardando más de lo normal…"), 12_000);
+    return () => clearTimeout(t);
+  }, [ocupado]);
+
   const enviar = async (pregunta: string, atajo?: string) => {
     const t = pregunta.trim().slice(0, 2000);
     if (!t || ocupado || !datos?.habilitado) return;

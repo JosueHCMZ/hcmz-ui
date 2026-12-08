@@ -22,7 +22,8 @@ export type OpcionesRutaClaude = {
 };
 
 const MAX_CUERPO = 600 * 1024;
-const ESPERA_MS = 70_000;
+/** Menos que los 100 s de Cloudflare y más que el plazo del portal (95 s con archivos). */
+const ESPERA_MS = 98_000;
 
 const respuesta = (status: number, cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 

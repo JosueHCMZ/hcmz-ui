@@ -1,5 +1,11 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.3 — 8-dic-2026
+
+- Panel de Claude en los módulos: a los 12 s avisa «Sigo en eso…» y, si a los 135 s no llegó respuesta, corta y lo dice
+  (antes esperaba sin límite).
+- Se publica solo desde GitHub Actions al subir la etiqueta (`.github/workflows/publicar.yml`).
+
 ## 0.5.2 — 8-dic-2026
 
 - `llenar_formulario` comprueba al final que cada campo conserve lo escrito: si la página redibujó y lo perdió, lo reporta

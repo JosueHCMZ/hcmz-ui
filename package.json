@@ -1,6 +1,6 @@
 {
   "name": "@j3ehcmz/ui",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Sistema de diseño de los módulos del Portal HCMZ: tokens, tema Tailwind v4, barra de módulo y componentes.",
   "type": "module",
   "sideEffects": [
