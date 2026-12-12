@@ -1,5 +1,12 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.5 — 12-dic-2026
+
+- Fuentes más livianas, mismo dibujo: Sora y IBM Plex Sans recortadas al rango de grosores que declara `fuentes.css`
+  (Sora 300–600, Plex 400–600; antes traían 100–800 y 100–700) y sin los rasgos de fracciones que nadie usa.
+  Sora 33 → 28 KB y Plex 40 → 24 KB (−21 KB en la primera visita de CADA módulo: cada subdominio baja las suyas).
+  Contornos comparados contra la original en cada grosor usado: diferencia máxima < 1/1000 em (redondeo).
+
 ## 0.5.4 — 12-dic-2026
 
 - Pestaña vieja tras un despliegue (ChunkLoadError, «Server Action … was not found»): `ReportarErrores` reporta el
