@@ -110,6 +110,22 @@ function medirVitales() {
 
 const vistos = new Set<string>();
 
+/* Pestaña vieja tras un despliegue: el navegador pide chunks o server actions que ya no existen. Recargar una vez trae
+   la versión nueva; el sello en sessionStorage evita un bucle si el fallo es otro (máximo una recarga por minuto). */
+const VERSION_VIEJA = /ChunkLoadError|Loading chunk [\w-]+ failed|Failed to load chunk|Failed to fetch dynamically imported module|UnrecognizedActionError|Server Action "?[\w]+"? was not found/i;
+function recargarSiVersionVieja(nombre: string, mensaje: string) {
+  try {
+    if (!VERSION_VIEJA.test(`${nombre}: ${mensaje}`)) return;
+    const k = "hcmz-recarga-version";
+    const antes = Number(sessionStorage.getItem(k) ?? 0);
+    if (Date.now() - antes < 60_000) return;
+    sessionStorage.setItem(k, String(Date.now()));
+    setTimeout(() => location.reload(), 150); // deja salir el beacon del error
+  } catch {
+    /* sin sessionStorage: no se recarga */
+  }
+}
+
 export function reportarErrorNavegador(error: unknown, donde?: string) {
   try {
     const e = error instanceof Error ? error : new Error(typeof error === "string" ? error : JSON.stringify(error) ?? String(error));
@@ -121,6 +137,7 @@ export function reportarErrorNavegador(error: unknown, donde?: string) {
     if (vistos.has(clave) || vistos.size >= 10) return;
     vistos.add(clave);
     enviar(JSON.stringify({ mensaje, tipo: e.name, pila: pila.slice(0, 8000), url: location.href, donde }));
+    recargarSiVersionVieja(e.name, mensaje);
   } catch {
     /* reportar nunca rompe la página */
   }

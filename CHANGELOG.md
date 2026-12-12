@@ -1,5 +1,10 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.4 — 12-dic-2026
+
+- Pestaña vieja tras un despliegue (ChunkLoadError, «Server Action … was not found»): `ReportarErrores` reporta el
+  error y recarga la página UNA vez (máximo una por minuto) para traer la versión nueva.
+
 ## 0.5.3 — 8-dic-2026
 
 - Panel de Claude en los módulos: a los 12 s avisa «Sigo en eso…» y, si a los 135 s no llegó respuesta, corta y lo dice
