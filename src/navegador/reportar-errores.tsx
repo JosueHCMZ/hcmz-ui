@@ -116,6 +116,8 @@ const VERSION_VIEJA = /ChunkLoadError|Loading chunk [\w-]+ failed|Failed to load
 function recargarSiVersionVieja(nombre: string, mensaje: string) {
   try {
     if (!VERSION_VIEJA.test(`${nombre}: ${mensaje}`)) return;
+    // Sin internet no es una versión vieja: recargar dejaría la página de error del navegador. Se recarga al volver.
+    if (!navigator.onLine) return void addEventListener("online", () => location.reload(), { once: true });
     const k = "hcmz-recarga-version";
     const antes = Number(sessionStorage.getItem(k) ?? 0);
     if (Date.now() - antes < 60_000) return;

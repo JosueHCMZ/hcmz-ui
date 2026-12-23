@@ -165,7 +165,7 @@ export function Segmentado<T extends string>({
 }) {
   const h = { 30: "h-[30px]", 32: "h-8", 34: "h-[34px]" }[alto];
   const enlaces = opciones.some((o) => o.href !== undefined);
-  const caja = `flex rounded-[10px] bg-hundida p-[3px] ${className}`;
+  const caja = `sin-barra flex max-w-full overflow-x-auto rounded-[10px] bg-hundida p-[3px] ${className}`;
   const clase = (on: boolean, v: T) =>
     `${h} cursor-pointer whitespace-nowrap rounded-[8px] font-medium disabled:cursor-default disabled:opacity-45 ${
       ancho === "igual" ? "flex-1" : alto === 34 ? "px-4" : "px-3"

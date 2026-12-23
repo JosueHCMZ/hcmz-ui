@@ -1,5 +1,16 @@
 # Cambios de @j3ehcmz/ui
 
+## 0.5.6 — 22-dic-2026
+
+- **`useTransicion`**: se usa igual que `useTransition`, pero si se corta el internet al guardar sale un aviso pequeño
+  («Sin conexión…») en vez de cambiar toda la pantalla a «Algo falló». Acepta qué regresar si se cortó. Los demás
+  errores siguen subiendo a `error.tsx`.
+- `avisarSinConexion()` y `esFalloDeRed()` para acciones con `fetch` fuera de una transición. Los módulos que no lo usan
+  no cargan ni un byte más.
+- Si falta un pedazo de código porque se cortó el internet, la página ya no se recarga sola en ese momento (quedaba la
+  pantalla de error del navegador): espera a que vuelva la conexión.
+- `Segmentado`: en teléfonos angostos se desliza dentro de su caja en vez de ensanchar la página.
+
 ## 0.5.5 — 12-dic-2026
 
 - Fuentes más livianas, mismo dibujo: Sora y IBM Plex Sans recortadas al rango de grosores que declara `fuentes.css`

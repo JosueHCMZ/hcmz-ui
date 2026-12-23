@@ -38,3 +38,5 @@ export { GLIFOS_BASE, type IconoProp, type NombreIconoBase } from "./iconos/glif
 export { ScriptsCabecera, TEMA_INICIAL } from "./navegador/ScriptsCabecera";
 export { TRANSICION_PORTAL } from "./navegador/transicion-portal";
 export { ReportarErrores, reportarErrorNavegador } from "./navegador/reportar-errores";
+export { useTransicion } from "./navegador/conexion";
+export { avisarSinConexion, esFalloDeRed } from "./navegador/sin-conexion";
